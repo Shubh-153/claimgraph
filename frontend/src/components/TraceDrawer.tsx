@@ -230,6 +230,7 @@ export function TraceDrawer({ trace, defaultOpen = false }: TraceDrawerProps) {
                       <thead>
                         <tr style={{ background: "var(--cg-surface-muted)", textAlign: "left" }}>
                           <th style={thStyle}>Stage</th>
+                          <th style={thStyle}>Key Slot</th>
                           <th style={thStyle}>Model</th>
                           <th style={thStyle}>Fallback</th>
                           <th style={thStyle}>Status</th>
@@ -243,6 +244,7 @@ export function TraceDrawer({ trace, defaultOpen = false }: TraceDrawerProps) {
                         {trace.geminiCalls.map((call, idx) => (
                           <tr key={`${call.stage}-${idx}`} style={{ borderTop: "1px solid var(--cg-border)" }}>
                             <td style={tdStyle}>{call.stage || "—"}</td>
+                            <td style={tdStyle}>{call.key_slot || "key#1"}</td>
                             <td style={tdStyle}>{call.model || "—"}</td>
                             <td style={tdStyle}>{call.fallback_from || "—"}</td>
                             <td

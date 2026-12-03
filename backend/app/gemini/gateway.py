@@ -1,4 +1,4 @@
-"""Centralized Google Gemini API gateway with routing, retries, and telemetry."""
+"""Centralized Google Gemini API gateway with multi-key rotation, retries, and telemetry."""
 
 from __future__ import annotations
 
@@ -27,6 +27,8 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
 R = TypeVar("R")
 
+DEFAULT_DAILY_COOLDOWN_SECONDS = 3600.0
+
 
 @dataclass(slots=True)
 class GatewayTraceRecord:
@@ -34,6 +36,7 @@ class GatewayTraceRecord:
 
     stage: str
     model: str
+    key_slot: str = "key#1"
     prompt_tokens: int = 0
     completion_tokens: int = 0
     thoughts_tokens: int = 0
@@ -96,6 +99,87 @@ class AgentStreamChunk:
     is_final: bool = False
 
 
+class GeminiKeyPool:
+    """Manages one genai.Client per API key with per-(key, model) quota cooldowns."""
+
+    def __init__(
+        self,
+        clients: list[genai.Client],
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        default_cooldown_seconds: float = DEFAULT_DAILY_COOLDOWN_SECONDS,
+    ) -> None:
+        if not clients:
+            raise ValueError("GeminiKeyPool requires at least one client.")
+        self._clients = list(clients)
+        self._clock = clock
+        self._default_cooldown_seconds = default_cooldown_seconds
+        self._cooldowns: dict[tuple[int, str], float] = {}
+
+    @classmethod
+    def from_settings(
+        cls,
+        settings: Settings,
+        *,
+        request_timeout_seconds: float = 120.0,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> GeminiKeyPool:
+        """Build one genai.Client per configured key in GEMINI_API_KEYS or GEMINI_API_KEY."""
+        api_keys = settings.resolved_gemini_api_keys()
+        if not api_keys:
+            raise RuntimeError("GEMINI_API_KEY is not configured.")
+        http_opts = types.HttpOptions(timeout=int(request_timeout_seconds * 1000))
+        clients = [genai.Client(api_key=key, http_options=http_opts) for key in api_keys]
+        return cls(clients, clock=clock)
+
+    @staticmethod
+    def slot_label(key_index: int) -> str:
+        """Return safe non-secret slot identifier (e.g., key#1, key#2)."""
+        return f"key#{key_index + 1}"
+
+    def __len__(self) -> int:
+        return len(self._clients)
+
+    def client_for(self, key_index: int) -> genai.Client:
+        """Return the client bound to key_index."""
+        return self._clients[key_index]
+
+    def is_in_cooldown(self, key_index: int, model_name: str) -> bool:
+        """Return True while (key_index, model_name) is cooled down for daily quota exhaustion."""
+        until = self._cooldowns.get((key_index, model_name))
+        if until is None:
+            return False
+        if self._clock() >= until:
+            del self._cooldowns[(key_index, model_name)]
+            return False
+        return True
+
+    def mark_cooldown(
+        self,
+        key_index: int,
+        model_name: str,
+        duration_seconds: float | None = None,
+    ) -> float:
+        """Mark (key_index, model_name) in cooldown and return expiration timestamp."""
+        duration = (
+            duration_seconds
+            if duration_seconds is not None and duration_seconds > 0
+            else self._default_cooldown_seconds
+        )
+        until = self._clock() + duration
+        self._cooldowns[(key_index, model_name)] = until
+        return until
+
+    def iter_candidates(self, models: list[str]) -> list[tuple[int, str, genai.Client]]:
+        """Return (key_index, model_name, client) ordered horizontally by key then vertically."""
+        candidates: list[tuple[int, str, genai.Client]] = []
+        for model_name in models:
+            for key_index, client in enumerate(self._clients):
+                if not self.is_in_cooldown(key_index, model_name):
+                    candidates.append((key_index, model_name, client))
+        return candidates
+
+
 def _extract_usage_counts(usage_metadata: Any) -> tuple[int, int, int, int]:
     """Safely extract prompt, completion, thoughts, and total token counts."""
     if usage_metadata is None:
@@ -142,7 +226,9 @@ _RETRY_DELAY_RE = re.compile(r"'retryDelay':\s*'(\d+(?:\.\d+)?)s'")
 
 
 def _is_daily_quota_exhausted(exc: Exception, retry_hint: float | None) -> bool:
-    """Return True when a 429 indicates a daily quota exhaustion rather than RPM throttling."""
+    """Return True when a 429 indicates PerDay quota exhaustion rather than transient RPM."""
+    if _extract_status_code(exc) != 429:
+        return False
     text = str(exc)
     return "PerDay" in text or (retry_hint is not None and retry_hint > 120.0)
 
@@ -164,31 +250,47 @@ class GeminiGateway:
         settings: Settings | None = None,
         *,
         client: genai.Client | None = None,
+        clients: list[genai.Client] | None = None,
+        key_pool: GeminiKeyPool | None = None,
         trace_collector: TraceCollector | None = None,
         max_retries: int = 4,
         base_delay: float = 1.0,
         max_delay: float = 65.0,
         request_timeout_seconds: float = 120.0,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.settings = settings or get_settings()
-        self._client = client
         self.trace_collector = trace_collector or TraceCollector()
         self.max_retries = max_retries
         self.base_delay = base_delay
         self.max_delay = max_delay
         self.request_timeout_seconds = request_timeout_seconds
+        self._clock = clock
+
+        if key_pool is not None:
+            self._key_pool: GeminiKeyPool | None = key_pool
+        elif clients is not None:
+            self._key_pool = GeminiKeyPool(clients, clock=clock)
+        elif client is not None:
+            self._key_pool = GeminiKeyPool([client], clock=clock)
+        else:
+            self._key_pool = None
+
+    @property
+    def key_pool(self) -> GeminiKeyPool:
+        """Lazily construct the multi-key Gemini client pool from settings."""
+        if self._key_pool is None:
+            self._key_pool = GeminiKeyPool.from_settings(
+                self.settings,
+                request_timeout_seconds=self.request_timeout_seconds,
+                clock=self._clock,
+            )
+        return self._key_pool
 
     @property
     def client(self) -> genai.Client:
-        """Lazily construct the google-genai client."""
-        if self._client is None:
-            if not self.settings.gemini_api_key:
-                raise RuntimeError("GEMINI_API_KEY is not configured.")
-            self._client = genai.Client(
-                api_key=self.settings.gemini_api_key,
-                http_options=types.HttpOptions(timeout=int(self.request_timeout_seconds * 1000)),
-            )
-        return self._client
+        """Return primary client (slot 0) from the active key pool."""
+        return self.key_pool.client_for(0)
 
     def model_for_stage(self, stage: str) -> str:
         """Resolve configured Gemini model ID for a pipeline stage."""
@@ -203,18 +305,38 @@ class GeminiGateway:
             raise ValueError(f"Unknown Gemini pipeline stage: {stage}")
         return mapping[stage]
 
+    def _record_daily_cooldown(self, key_index: int, model: str, exc: Exception) -> None:
+        """Put (key_index, model) into cooldown when a PerDay 429 quota error occurs."""
+        retry_hint = _extract_retry_delay_seconds(exc)
+        if _is_daily_quota_exhausted(exc, retry_hint):
+            self.key_pool.mark_cooldown(key_index, model, duration_seconds=retry_hint)
+            logger.warning(
+                "Gemini %s hit PerDay quota on %s; placed in cooldown.",
+                GeminiKeyPool.slot_label(key_index),
+                model,
+            )
+
+    def _active_candidates(self, models: list[str]) -> list[tuple[int, str, genai.Client]]:
+        """Resolve non-cooldown (key_index, model, client) candidates or raise clearly."""
+        candidates = self.key_pool.iter_candidates(models)
+        if not candidates:
+            raise RuntimeError("All Gemini API keys and fallback models are currently in cooldown.")
+        return candidates
+
     async def _execute_with_retry(
         self,
         *,
         stage: str,
         model: str,
         operation: Callable[[], Awaitable[tuple[R, Any]]],
+        key_index: int = 0,
         fallback_from: str | None = None,
     ) -> R:
         """Execute an async Gemini operation with exponential backoff and telemetry."""
         started = time.perf_counter()
         attempts = 0
         last_exc: Exception | None = None
+        key_slot = GeminiKeyPool.slot_label(key_index)
 
         for attempt in range(self.max_retries + 1):
             attempts = attempt + 1
@@ -231,6 +353,7 @@ class GeminiGateway:
                     GatewayTraceRecord(
                         stage=stage,
                         model=model,
+                        key_slot=key_slot,
                         prompt_tokens=prompt_tok,
                         completion_tokens=comp_tok,
                         thoughts_tokens=thoughts_tok,
@@ -255,11 +378,13 @@ class GeminiGateway:
                         delay = max(delay, min(retry_hint, self.max_delay))
                     await asyncio.sleep(delay)
                     continue
+                self._record_daily_cooldown(key_index, model, exc)
                 latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
                 self.trace_collector.add(
                     GatewayTraceRecord(
                         stage=stage,
                         model=model,
+                        key_slot=key_slot,
                         latency_ms=latency_ms,
                         attempts=attempts,
                         status="error",
@@ -272,6 +397,25 @@ class GeminiGateway:
         assert last_exc is not None
         raise last_exc
 
+    def _build_structured_config(
+        self,
+        response_schema: type[BaseModel],
+        *,
+        thinking_level: str | None = None,
+        disable_afc: bool = False,
+    ) -> types.GenerateContentConfig:
+        config_kwargs: dict[str, Any] = {
+            "response_mime_type": "application/json",
+            "response_schema": response_schema,
+        }
+        if thinking_level:
+            config_kwargs["thinking_config"] = types.ThinkingConfig(thinking_level=thinking_level)
+        if disable_afc:
+            config_kwargs["automatic_function_calling"] = types.AutomaticFunctionCallingConfig(
+                disable=True
+            )
+        return types.GenerateContentConfig(**config_kwargs)
+
     async def generate_structured(
         self,
         *,
@@ -283,58 +427,76 @@ class GeminiGateway:
         model_override: str | None = None,
         fallback_from: str | None = None,
     ) -> T:
-        """Call Gemini and validate JSON output against a Pydantic schema."""
+        """Call Gemini across active keys for a model and validate structured JSON output."""
         model = model_override or self.model_for_stage(stage)
-        config_kwargs: dict[str, Any] = {
-            "response_mime_type": "application/json",
-            "response_schema": response_schema,
-        }
-        if thinking_level:
-            config_kwargs["thinking_config"] = types.ThinkingConfig(thinking_level=thinking_level)
-        if disable_afc:
-            config_kwargs["automatic_function_calling"] = types.AutomaticFunctionCallingConfig(
-                disable=True
-            )
-        config = types.GenerateContentConfig(**config_kwargs)
-
-        async def _call() -> tuple[T, Any]:
-            response = await self.client.aio.models.generate_content(
-                model=model,
-                contents=contents,
-                config=config,
-            )
-            parsed = response_schema.model_validate_json(response.text)
-            return parsed, getattr(response, "usage_metadata", None)
-
-        return await self._execute_with_retry(
-            stage=stage,
-            model=model,
-            operation=_call,
-            fallback_from=fallback_from,
+        config = self._build_structured_config(
+            response_schema,
+            thinking_level=thinking_level,
+            disable_afc=disable_afc,
         )
+        candidates = self._active_candidates([model])
+        last_exc: Exception | None = None
 
-    async def _upload_pdf_file(self, pdf_bytes: bytes) -> Any:
-        """Upload PDF bytes via the Gemini Files API with retry on transient errors."""
+        for cand_idx, (key_index, model_name, active_client) in enumerate(candidates):
+            if self.key_pool.is_in_cooldown(key_index, model_name):
+                continue
+
+            async def _call(
+                bound_client: genai.Client = active_client,
+                bound_model: str = model_name,
+            ) -> tuple[T, Any]:
+                response = await bound_client.aio.models.generate_content(
+                    model=bound_model,
+                    contents=contents,
+                    config=config,
+                )
+                parsed = response_schema.model_validate_json(response.text)
+                return parsed, getattr(response, "usage_metadata", None)
+
+            try:
+                return await self._execute_with_retry(
+                    stage=stage,
+                    model=model_name,
+                    operation=_call,
+                    key_index=key_index,
+                    fallback_from=fallback_from,
+                )
+            except Exception as exc:
+                last_exc = exc
+                if is_retryable_error(exc) and cand_idx + 1 < len(candidates):
+                    continue
+                raise
+
+        assert last_exc is not None
+        raise last_exc
+
+    async def _upload_pdf_file(self, active_client: genai.Client, pdf_bytes: bytes) -> Any:
+        """Upload PDF bytes to the specific client's Gemini Files API project."""
         for attempt in range(self.max_retries + 1):
             try:
-                return await self.client.aio.files.upload(
+                return await active_client.aio.files.upload(
                     file=io.BytesIO(pdf_bytes),
                     config={"mime_type": "application/pdf"},
                 )
             except Exception as exc:
-                if attempt < self.max_retries and is_retryable_error(exc):
+                retry_hint = _extract_retry_delay_seconds(exc)
+                if (
+                    attempt < self.max_retries
+                    and is_retryable_error(exc)
+                    and not _is_daily_quota_exhausted(exc, retry_hint)
+                ):
                     delay = min(self.base_delay * (2**attempt), self.max_delay)
                     await asyncio.sleep(delay)
                     continue
                 raise
 
-    async def _delete_remote_file(self, uploaded_file: Any) -> None:
-        """Best-effort cleanup of a remote Gemini File API resource."""
+    async def _delete_remote_file(self, active_client: genai.Client, uploaded_file: Any) -> None:
+        """Best-effort cleanup using the exact client that uploaded the file."""
         file_name = getattr(uploaded_file, "name", None)
         if not file_name:
             return
         try:
-            await self.client.aio.files.delete(name=file_name)
+            await active_client.aio.files.delete(name=file_name)
         except Exception:
             logger.warning("Failed to delete remote Gemini file %s", file_name, exc_info=True)
 
@@ -350,37 +512,67 @@ class GeminiGateway:
                 candidates.append(candidate)
         return candidates
 
-    async def generate_structured_synthesis(
+    async def _run_candidate_cascade(
         self,
-        prompt: Any,
-        schema: type[T],
         *,
-        thinking_level: str = "HIGH",
+        stage: str,
+        models: list[str],
+        thinking_level: str,
+        disable_afc: bool,
+        response_schema: type[T],
+        build_contents: Callable[[int, genai.Client, str], Awaitable[Any]],
     ) -> T:
-        """Run structured synthesis on GEMINI_MODEL_AGENT with 429/503 fallback cascade."""
-        primary_model = self.model_for_stage("agent")
-        candidate_models = self._agent_candidate_models(primary_model)
+        """Run horizontal-key then vertical-model cascade for structured generation."""
+        primary_model = models[0]
+        candidates = self._active_candidates(models)
+        config = self._build_structured_config(
+            response_schema,
+            thinking_level=thinking_level,
+            disable_afc=disable_afc,
+        )
         last_exc: Exception | None = None
 
-        for idx, model_name in enumerate(candidate_models):
+        for cand_idx, (key_index, model_name, active_client) in enumerate(candidates):
+            if self.key_pool.is_in_cooldown(key_index, model_name):
+                continue
+
+            fallback_from = None if model_name == primary_model else primary_model
             try:
-                return await self.generate_structured(
-                    stage="agent",
-                    contents=prompt,
-                    response_schema=schema,
-                    thinking_level=thinking_level,
-                    disable_afc=True,
-                    model_override=None if idx == 0 else model_name,
-                    fallback_from=None if idx == 0 else primary_model,
+                contents = await build_contents(key_index, active_client, model_name)
+
+                async def _call(
+                    bound_client: genai.Client = active_client,
+                    bound_model: str = model_name,
+                    bound_contents: Any = contents,
+                ) -> tuple[T, Any]:
+                    response = await bound_client.aio.models.generate_content(
+                        model=bound_model,
+                        contents=bound_contents,
+                        config=config,
+                    )
+                    parsed = response_schema.model_validate_json(response.text)
+                    return parsed, getattr(response, "usage_metadata", None)
+
+                return await self._execute_with_retry(
+                    stage=stage,
+                    model=model_name,
+                    operation=_call,
+                    key_index=key_index,
+                    fallback_from=fallback_from,
                 )
             except Exception as exc:
                 last_exc = exc
-                if is_retryable_error(exc) and idx + 1 < len(candidate_models):
+                self._record_daily_cooldown(key_index, model_name, exc)
+                if is_retryable_error(exc) and cand_idx + 1 < len(candidates):
+                    next_key, next_model, _ = candidates[cand_idx + 1]
                     logger.warning(
-                        "Synthesis model %s exhausted retries (%s); falling back to %s",
+                        "%s on %s (%s) exhausted retries (%s); rotating to %s / %s",
+                        stage,
+                        GeminiKeyPool.slot_label(key_index),
                         model_name,
                         exc,
-                        candidate_models[idx + 1],
+                        GeminiKeyPool.slot_label(next_key),
+                        next_model,
                     )
                     continue
                 raise
@@ -388,52 +580,68 @@ class GeminiGateway:
         assert last_exc is not None
         raise last_exc
 
+    async def generate_structured_synthesis(
+        self,
+        prompt: Any,
+        schema: type[T],
+        *,
+        thinking_level: str = "HIGH",
+    ) -> T:
+        """Run structured synthesis with horizontal key rotation and vertical model fallback."""
+        primary_model = self.model_for_stage("agent")
+        models = self._agent_candidate_models(primary_model)
+
+        async def _contents(_key_idx: int, _client: genai.Client, _model: str) -> Any:
+            return prompt
+
+        return await self._run_candidate_cascade(
+            stage="agent",
+            models=models,
+            thinking_level=thinking_level,
+            disable_afc=True,
+            response_schema=schema,
+            build_contents=_contents,
+        )
+
     async def extract_paper_pdf(
         self,
         pdf_bytes_or_path: bytes | str | Path,
         prompt: str | None = None,
     ) -> ExtractedPaper:
-        """Upload a PDF via Gemini Files API and extract structured claims with fallback."""
+        """Extract claims with strict per-key Files API affinity (upload, generate, delete)."""
         if isinstance(pdf_bytes_or_path, (str, Path)):
             pdf_bytes = Path(pdf_bytes_or_path).read_bytes()
         else:
             pdf_bytes = pdf_bytes_or_path
 
         extraction_prompt = prompt or EXTRACTION_SYSTEM_PROMPT
-        uploaded_file = await self._upload_pdf_file(pdf_bytes)
         primary_model = self.model_for_stage("extract")
-        candidate_models = self._agent_candidate_models(primary_model)
+        models = self._agent_candidate_models(primary_model)
+        # Keep uploaded Files API handles strictly isolated per key_index (project).
+        uploaded_by_key: dict[int, tuple[genai.Client, Any]] = {}
+
+        async def _contents_for_key(
+            key_index: int,
+            active_client: genai.Client,
+            _model: str,
+        ) -> list[Any]:
+            if key_index not in uploaded_by_key:
+                uploaded_file = await self._upload_pdf_file(active_client, pdf_bytes)
+                uploaded_by_key[key_index] = (active_client, uploaded_file)
+            return [extraction_prompt, uploaded_by_key[key_index][1]]
 
         try:
-            last_exc: Exception | None = None
-            for idx, model_name in enumerate(candidate_models):
-                try:
-                    return await self.generate_structured(
-                        stage="extract",
-                        contents=[extraction_prompt, uploaded_file],
-                        response_schema=ExtractedPaper,
-                        thinking_level="MEDIUM",
-                        disable_afc=True,
-                        model_override=None if idx == 0 else model_name,
-                        fallback_from=None if idx == 0 else primary_model,
-                    )
-                except Exception as exc:
-                    last_exc = exc
-                    if is_retryable_error(exc) and idx + 1 < len(candidate_models):
-                        next_model = candidate_models[idx + 1]
-                        logger.warning(
-                            "Extraction model %s exhausted retries (%s); "
-                            "retrying with fallback model %s",
-                            model_name,
-                            exc,
-                            next_model,
-                        )
-                        continue
-                    raise
-            assert last_exc is not None
-            raise last_exc
+            return await self._run_candidate_cascade(
+                stage="extract",
+                models=models,
+                thinking_level="MEDIUM",
+                disable_afc=True,
+                response_schema=ExtractedPaper,
+                build_contents=_contents_for_key,
+            )
         finally:
-            await self._delete_remote_file(uploaded_file)
+            for bound_client, uploaded_file in uploaded_by_key.values():
+                await self._delete_remote_file(bound_client, uploaded_file)
 
     async def classify_fast(
         self,
@@ -466,19 +674,45 @@ class GeminiGateway:
 
         for idx in range(0, len(texts), batch_size):
             batch = texts[idx : idx + batch_size]
+            candidates = self._active_candidates([model])
+            last_exc: Exception | None = None
 
-            async def _call(batch_items: list[str] = batch) -> tuple[list[list[float]], Any]:
-                response = await self.client.aio.models.embed_content(
-                    model=model,
-                    contents=batch_items,
-                    config=config,
-                )
-                batch_vectors = [list(emb.values) for emb in response.embeddings]
-                return batch_vectors, getattr(response, "usage_metadata", None)
+            for cand_idx, (key_index, model_name, active_client) in enumerate(candidates):
+                if self.key_pool.is_in_cooldown(key_index, model_name):
+                    continue
 
-            vectors.extend(
-                await self._execute_with_retry(stage="embed", model=model, operation=_call)
-            )
+                async def _call(
+                    bound_client: genai.Client = active_client,
+                    bound_model: str = model_name,
+                    batch_items: list[str] = batch,
+                ) -> tuple[list[list[float]], Any]:
+                    response = await bound_client.aio.models.embed_content(
+                        model=bound_model,
+                        contents=batch_items,
+                        config=config,
+                    )
+                    batch_vectors = [list(emb.values) for emb in response.embeddings]
+                    return batch_vectors, getattr(response, "usage_metadata", None)
+
+                try:
+                    vectors.extend(
+                        await self._execute_with_retry(
+                            stage="embed",
+                            model=model_name,
+                            operation=_call,
+                            key_index=key_index,
+                        )
+                    )
+                    last_exc = None
+                    break
+                except Exception as exc:
+                    last_exc = exc
+                    if is_retryable_error(exc) and cand_idx + 1 < len(candidates):
+                        continue
+                    raise
+
+            if last_exc is not None:
+                raise last_exc
 
         return vectors
 
@@ -487,9 +721,10 @@ class GeminiGateway:
         messages: Any,
         tools: list[Any] | None = None,
     ) -> AsyncIterator[AgentStreamChunk]:
-        """Stream agent reasoning, function calls, and tokens via GEMINI_MODEL_AGENT."""
+        """Stream agent synthesis rotating horizontally across keys and vertically across models."""
         primary_model = self.model_for_stage("agent")
         candidate_models = self._agent_candidate_models(primary_model)
+        candidates = self._active_candidates(candidate_models)
 
         config_kwargs: dict[str, Any] = {
             "thinking_config": types.ThinkingConfig(thinking_level="HIGH"),
@@ -498,18 +733,22 @@ class GeminiGateway:
             config_kwargs["tools"] = tools
         config = types.GenerateContentConfig(**config_kwargs)
 
-        for model_idx, model in enumerate(candidate_models):
+        for cand_idx, (key_index, model, active_client) in enumerate(candidates):
+            if self.key_pool.is_in_cooldown(key_index, model):
+                continue
+
             started = time.perf_counter()
             attempts = 0
             last_usage: Any = None
             yielded_any = False
-            fallback_from = None if model_idx == 0 else primary_model
+            fallback_from = None if model == primary_model else primary_model
+            key_slot = GeminiKeyPool.slot_label(key_index)
 
             for attempt in range(self.max_retries + 1):
                 attempts = attempt + 1
                 try:
                     stream = await asyncio.wait_for(
-                        self.client.aio.models.generate_content_stream(
+                        active_client.aio.models.generate_content_stream(
                             model=model,
                             contents=messages,
                             config=config,
@@ -523,10 +762,10 @@ class GeminiGateway:
                             last_usage = usage
                         chunk_text = getattr(chunk, "text", None) or ""
                         fn_calls = list(getattr(chunk, "function_calls", None) or [])
-                        candidates = getattr(chunk, "candidates", None) or []
+                        candidates_list = getattr(chunk, "candidates", None) or []
                         chunk_parts: list[Any] = []
-                        if candidates:
-                            content_obj = getattr(candidates[0], "content", None)
+                        if candidates_list:
+                            content_obj = getattr(candidates_list[0], "content", None)
                             if content_obj is not None:
                                 chunk_parts = list(getattr(content_obj, "parts", None) or [])
                         if chunk_text or fn_calls or chunk_parts:
@@ -546,6 +785,7 @@ class GeminiGateway:
                         GatewayTraceRecord(
                             stage="agent",
                             model=model,
+                            key_slot=key_slot,
                             prompt_tokens=prompt_tok,
                             completion_tokens=comp_tok,
                             thoughts_tokens=thoughts_tok,
@@ -571,11 +811,13 @@ class GeminiGateway:
                             delay = max(delay, min(retry_hint, self.max_delay))
                         await asyncio.sleep(delay)
                         continue
+                    self._record_daily_cooldown(key_index, model, exc)
                     latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
                     self.trace_collector.add(
                         GatewayTraceRecord(
                             stage="agent",
                             model=model,
+                            key_slot=key_slot,
                             latency_ms=latency_ms,
                             attempts=attempts,
                             status="error",
@@ -586,13 +828,16 @@ class GeminiGateway:
                     if (
                         not yielded_any
                         and is_retryable_error(exc)
-                        and model_idx + 1 < len(candidate_models)
+                        and cand_idx + 1 < len(candidates)
                     ):
+                        next_key, next_model, _ = candidates[cand_idx + 1]
                         logger.warning(
-                            "Agent model %s exhausted retries (%s); falling back to %s",
+                            "Agent on %s (%s) exhausted retries (%s); rotating to %s / %s",
+                            key_slot,
                             model,
                             exc,
-                            candidate_models[model_idx + 1],
+                            GeminiKeyPool.slot_label(next_key),
+                            next_model,
                         )
                         break
                     raise

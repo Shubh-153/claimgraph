@@ -105,6 +105,7 @@ export interface VerifiedCitationRef {
 export interface TraceRecord {
   stage?: string;
   model?: string;
+  key_slot?: string;
   fallback_from?: string | null;
   status?: string;
   prompt_tokens?: number;

@@ -9,7 +9,7 @@ import pytest
 from google.genai import errors, types
 
 from app.config import Settings
-from app.gemini.gateway import GeminiGateway, TraceCollector
+from app.gemini.gateway import GeminiGateway, GeminiKeyPool, TraceCollector
 from app.gemini.schemas import (
     AliasResolutionDecision,
     ClaimType,
@@ -373,3 +373,146 @@ async def test_extract_paper_pdf_falls_back_on_503_and_cleans_up_file() -> None:
     assert trace.records[1].status == "ok"
     assert trace.records[1].prompt_tokens == 900
     assert trace.records[1].completion_tokens == 200
+
+
+def test_settings_resolved_gemini_api_keys_and_key_pool_ordering() -> None:
+    """GEMINI_API_KEYS parses uniquely with GEMINI_API_KEY fallback; pool iterates horizontally."""
+    multi = _make_settings(
+        gemini_api_key="fallback-only",
+        gemini_api_keys=" key-alpha , key-beta , key-alpha ",
+    )
+    assert multi.resolved_gemini_api_keys() == ["key-alpha", "key-beta"]
+
+    fallback = _make_settings(gemini_api_key="single-key", gemini_api_keys="  ")
+    assert fallback.resolved_gemini_api_keys() == ["single-key"]
+
+    now = [100.0]
+    c1, c2 = _make_mock_client(), _make_mock_client()
+    pool = GeminiKeyPool([c1, c2], clock=lambda: now[0], default_cooldown_seconds=600.0)
+    models = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"]
+
+    initial = [(idx, m) for idx, m, _ in pool.iter_candidates(models)]
+    assert initial == [
+        (0, "gemini-4-hydrogen"),
+        (1, "gemini-4-hydrogen"),
+        (0, "gemini-3.8-flash"),
+        (1, "gemini-3.8-flash"),
+        (0, "gemini-3.5-flash-lite"),
+        (1, "gemini-3.5-flash-lite"),
+    ]
+
+    pool.mark_cooldown(0, "gemini-4-hydrogen", duration_seconds=600.0)
+    after_cd = [(idx, m) for idx, m, _ in pool.iter_candidates(models)]
+    assert (0, "gemini-4-hydrogen") not in after_cd
+    assert after_cd[0] == (1, "gemini-4-hydrogen")
+
+    now[0] += 601.0
+    assert not pool.is_in_cooldown(0, "gemini-4-hydrogen")
+
+
+async def test_gateway_rotates_keys_on_perday_429_and_skips_cooled_slots() -> None:
+    """PerDay 429 puts (key_index, model) in cooldown and rotates horizontally to next key."""
+    per_day_429 = errors.APIError(
+        429,
+        {
+            "error": {
+                "message": "GenerateRequestsPerDayPerProjectPerModel-FreeTier exceeded",
+                "details": [
+                    {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "3600s"}
+                ],
+            }
+        },
+    )
+    intent_ok = QueryIntent(intent=QueryIntentType.COMPARE, extracted_entities=["AWQ", "GPTQ"])
+
+    c1, c2 = _make_mock_client(), _make_mock_client()
+    c1.aio.models.generate_content.side_effect = per_day_429
+    c2.aio.models.generate_content.side_effect = [
+        SimpleNamespace(
+            text=intent_ok.model_dump_json(),
+            usage_metadata=SimpleNamespace(prompt_token_count=20, candidates_token_count=10),
+        ),
+        SimpleNamespace(
+            text=intent_ok.model_dump_json(),
+            usage_metadata=SimpleNamespace(prompt_token_count=22, candidates_token_count=11),
+        ),
+    ]
+
+    now = [1000.0]
+    trace = TraceCollector()
+    gateway = GeminiGateway(
+        settings=_make_settings(),
+        clients=[c1, c2],
+        trace_collector=trace,
+        max_retries=2,
+        clock=lambda: now[0],
+    )
+
+    with patch("app.gemini.gateway.asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
+        res1 = await gateway.generate_structured_synthesis("Compare AWQ and GPTQ", QueryIntent)
+        res2 = await gateway.generate_structured_synthesis("Second query", QueryIntent)
+
+    assert res1.intent == QueryIntentType.COMPARE
+    assert res2.intent == QueryIntentType.COMPARE
+    # PerDay 429 must skip retry sleep and rotate straight to key#2.
+    mock_sleep.assert_not_awaited()
+    # c1 called only once (then skipped on res2 because of cooldown); c2 called twice.
+    assert c1.aio.models.generate_content.await_count == 1
+    assert c2.aio.models.generate_content.await_count == 2
+    assert c2.aio.models.generate_content.call_args_list[0].kwargs["model"] == "gemini-4-hydrogen"
+
+    assert [r.key_slot for r in trace.records] == ["key#1", "key#2", "key#2"]
+    assert trace.records[0].status == "error"
+    assert trace.records[1].status == "ok"
+
+
+async def test_extract_paper_pdf_enforces_single_key_files_api_affinity() -> None:
+    """extract_paper_pdf must bind upload, generate, and delete to each attempt's own client."""
+    sample_paper = ExtractedPaper(
+        title="AWQ Multi-Key Test",
+        authors=["Ji Lin"],
+        year=2023,
+        core_contribution="Salient weight channel protection.",
+        claims=[],
+        sections=[],
+    )
+    per_day_429 = errors.APIError(
+        429,
+        {"error": {"message": "Quota metric PerDay limit exceeded; retryDelay: 7200s"}},
+    )
+
+    c1, c2 = _make_mock_client(), _make_mock_client()
+    c1.aio.files.upload.return_value = SimpleNamespace(name="files/key1-pdf-handle")
+    c2.aio.files.upload.return_value = SimpleNamespace(name="files/key2-pdf-handle")
+    c1.aio.models.generate_content.side_effect = per_day_429
+    c2.aio.models.generate_content.return_value = SimpleNamespace(
+        text=sample_paper.model_dump_json(),
+        usage_metadata=SimpleNamespace(prompt_token_count=500, candidates_token_count=150),
+    )
+
+    trace = TraceCollector()
+    gateway = GeminiGateway(
+        settings=_make_settings(),
+        clients=[c1, c2],
+        trace_collector=trace,
+        max_retries=1,
+    )
+
+    parsed = await gateway.extract_paper_pdf(b"%PDF-1.4 multi-key test payload")
+    assert parsed.title == "AWQ Multi-Key Test"
+
+    # Each client uploaded and deleted its own handle, never crossing key boundaries.
+    c1.aio.files.upload.assert_awaited_once()
+    c2.aio.files.upload.assert_awaited_once()
+    c1.aio.files.delete.assert_awaited_once_with(name="files/key1-pdf-handle")
+    c2.aio.files.delete.assert_awaited_once_with(name="files/key2-pdf-handle")
+
+    c1_file_arg = c1.aio.models.generate_content.call_args.kwargs["contents"][1]
+    c2_file_arg = c2.aio.models.generate_content.call_args.kwargs["contents"][1]
+    assert c1_file_arg.name == "files/key1-pdf-handle"
+    assert c2_file_arg.name == "files/key2-pdf-handle"
+
+    assert [(r.key_slot, r.model, r.status) for r in trace.records] == [
+        ("key#1", "gemini-4-hydrogen", "error"),
+        ("key#2", "gemini-4-hydrogen", "ok"),
+    ]

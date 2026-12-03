@@ -22,6 +22,7 @@ class Settings(BaseSettings):
 
     # Google Gemini API
     gemini_api_key: str = ""
+    gemini_api_keys: str = ""
     gemini_model_extract: str = "gemini-4-hydrogen"
     gemini_model_extract_fallback: str = "gemini-3.8-flash"
     gemini_model_agent: str = "gemini-4-hydrogen"
@@ -55,6 +56,18 @@ class Settings(BaseSettings):
     alias_auto_merge_threshold: float = 0.90
     alias_llm_check_threshold: float = 0.82
     max_cypher_hops: int = 3
+
+    def resolved_gemini_api_keys(self) -> list[str]:
+        """Return ordered unique Gemini API keys from GEMINI_API_KEYS or fallback GEMINI_API_KEY."""
+        keys: list[str] = []
+        if self.gemini_api_keys.strip():
+            for raw in self.gemini_api_keys.split(","):
+                cleaned = raw.strip()
+                if cleaned and cleaned not in keys:
+                    keys.append(cleaned)
+        if not keys and self.gemini_api_key.strip():
+            keys.append(self.gemini_api_key.strip())
+        return keys
 
 
 @lru_cache
