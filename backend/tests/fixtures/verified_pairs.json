@@ -1,0 +1,302 @@
+[
+  {
+    "id": "pair-01",
+    "claim_a_arxiv": "2210.17323",
+    "claim_b_arxiv": "2306.00978",
+    "claim_a_text": "On WikiText2, 4-bit GPTQ calibrates second-order inverse-Hessian weight updates using 128 C4 samples and loses under 0.25 perplexity.",
+    "claim_b_text": "AWQ avoids second-order calibration reconstruction by scaling 1% salient weight channels based on activation magnitude.",
+    "expected_label": "CONDITIONAL_NUANCE",
+    "condition_delta": "Hessian-guided calibration (C4) vs activation-aware per-channel scaling.",
+    "notes": "Calibration set sensitivity vs activation-aware scaling."
+  },
+  {
+    "id": "pair-02",
+    "claim_a_arxiv": "2210.17323",
+    "claim_b_arxiv": "2404.14047",
+    "claim_a_text": "At 4 bits, GPTQ on OPT-175B and BLOOM-176B reaches at most 0.25 higher perplexity than full precision.",
+    "claim_b_text": "At 4 bits on LLaMA3-8B, post-training quantization methods still lose roughly 2% performance relative to FP16.",
+    "expected_label": "CONDITIONAL_NUANCE",
+    "condition_delta": "OPT-175B / BLOOM-176B architecture vs 15T-token pretrained LLaMA3-8B.",
+    "notes": "Model family & pretraining token density alters 4-bit PTQ drop."
+  },
+  {
+    "id": "pair-03",
+    "claim_a_arxiv": "2208.07339",
+    "claim_b_arxiv": "2211.10438",
+    "claim_a_text": "LLM.int8() preserves 16-bit perplexity on OPT-175B by decomposing outlier features into FP16 matrix multiplication.",
+    "claim_b_text": "LLM.int8() incurs measurable inference latency overhead from mixed-precision decomposition compared to uniform INT8 GEMMs.",
+    "expected_label": "CONTRADICTS",
+    "condition_delta": "Accuracy preservation vs inference throughput overhead.",
+    "notes": "SmoothQuant critiques LLM.int8() runtime efficiency."
+  },
+  {
+    "id": "pair-04",
+    "claim_a_arxiv": "2210.17323",
+    "claim_b_arxiv": "2404.14047",
+    "claim_a_text": "3-bit RTN collapses catastrophically to 7.3e3 perplexity on OPT-175B WikiText2.",
+    "claim_b_text": "Low-bit RTN also suffers severe perplexity collapse on LLaMA3 models below 4 bits.",
+    "expected_label": "SUPPORTS",
+    "condition_delta": "Confirmed across OPT and LLaMA3.",
+    "notes": "Both papers confirm sub-4-bit RTN collapse."
+  },
+  {
+    "id": "pair-05",
+    "claim_a_arxiv": "2210.17323",
+    "claim_b_arxiv": "2208.07339",
+    "claim_a_text": "3-bit GPTQ fits OPT-175B on a single 80GB A100 GPU with 3.24x speedup over 5-GPU FP16.",
+    "claim_b_text": "LLM.int8() 8-bit quantization of OPT-175B requires 3x80GB A100 GPUs and does not match FP16 latency at small batch sizes.",
+    "expected_label": "CONTRADICTS",
+    "condition_delta": "3-bit weight-only GPTQ (1 GPU) vs W8A8 mixed-precision LLM.int8() (3 GPUs).",
+    "notes": "Memory and speedup advantage of W3A16 over W8A8."
+  },
+  {
+    "id": "pair-06",
+    "claim_a_arxiv": "2305.14314",
+    "claim_b_arxiv": "2404.14047",
+    "claim_a_text": "QLoRA finetuning with 4-bit NormalFloat matches 16-bit LoRA performance on Guanaco benchmarks.",
+    "claim_b_text": "4-bit post-training quantization without finetuning exhibits measurable degradation on LLaMA3.",
+    "expected_label": "CONDITIONAL_NUANCE",
+    "condition_delta": "4-bit NF4 + LoRA finetuning vs pure zero-tuning PTQ.",
+    "notes": "Finetuning adapter recovery explains the gap."
+  },
+  {
+    "id": "pair-07",
+    "claim_a_arxiv": "2210.17323",
+    "claim_b_arxiv": "2211.10438",
+    "claim_a_text": "GPTQ obtains speedups solely from reduced weight memory movement and leaves activations in FP16.",
+    "claim_b_text": "SmoothQuant quantizes both weights and activations to W8A8 for compute-bound acceleration.",
+    "expected_label": "CONDITIONAL_NUANCE",
+    "condition_delta": "Weight-only W4A16 memory-bandwidth bound vs W8A8 compute acceleration.",
+    "notes": "Complementary hardware regimes."
+  },
+  {
+    "id": "pair-08",
+    "claim_a_arxiv": "2208.07339",
+    "claim_b_arxiv": "2211.10438",
+    "claim_a_text": "Transformers at 6.7B scale and above exhibit systematic large-magnitude emergent activation outliers.",
+    "claim_b_text": "Activation tensors across LLM linear layers contain massive channel-wise outliers orders of magnitude larger than weights.",
+    "expected_label": "SUPPORTS",
+    "condition_delta": "Both identify emergent activation channel outliers.",
+    "notes": "Consistent mechanistic diagnosis."
+  },
+  {
+    "id": "pair-09",
+    "claim_a_arxiv": "2306.00978",
+    "claim_b_arxiv": "2210.17323",
+    "claim_a_text": "AWQ outperforms GPTQ on instruction-tuned Vicuna and multimodal LLaVA tasks where calibration overfitting hurts GPTQ.",
+    "claim_b_text": "GPTQ matches FP16 perplexity closely on WikiText2, PTB, and C4 using 128 C4 calibration samples.",
+    "expected_label": "CONTRADICTS",
+    "condition_delta": "In-domain PPL vs out-of-distribution multimodal generalization.",
+    "notes": "GPTQ strength on C4/WikiText2 vs AWQ out-of-distribution advantage."
+  },
+  {
+    "id": "pair-10",
+    "claim_a_arxiv": "2305.14314",
+    "claim_b_arxiv": "2305.14314",
+    "claim_a_text": "Paged optimizers prevent out-of-memory errors while maintaining regular optimizer speed for 65B batch size 16.",
+    "claim_b_text": "Lower bit-width 3-bit base models in QLoRA may match 16-bit full finetuning.",
+    "expected_label": "SUPPORTS",
+    "condition_delta": "Both advance QLoRA memory efficiency.",
+    "notes": "Internal QLoRA consistency."
+  },
+  {
+    "id": "pair-11",
+    "claim_a_arxiv": "2210.17323",
+    "claim_b_arxiv": "2210.17323",
+    "claim_a_text": "Larger LLMs such as OPT-175B are generally easier to quantize than smaller models.",
+    "claim_b_text": "OPT-66B has dead early units and suffers higher quantization error than larger OPT-175B.",
+    "expected_label": "CONDITIONAL_NUANCE",
+    "condition_delta": "General scaling trend vs OPT-66B architectural anomaly.",
+    "notes": "Explicit exception noted in GPTQ Section 5."
+  },
+  {
+    "id": "pair-12",
+    "claim_a_arxiv": "2310.00034",
+    "claim_b_arxiv": "2210.17323",
+    "claim_a_text": "PB-LLM achieves usable reasoning below 2 bits by protecting 10-30% salient weights in FP16/INT8.",
+    "claim_b_text": "Uniform 2-bit GPTQ degrades noticeably even with small group sizes like g32 (8.94 PPL on OPT-175B).",
+    "expected_label": "CONTRADICTS",
+    "condition_delta": "Mixed-precision salient binarization vs uniform 2-bit quantization.",
+    "notes": "Sub-2-bit breakdown of uniform GPTQ vs PB-LLM."
+  },
+  {
+    "id": "pair-13",
+    "claim_a_arxiv": "2410.03129",
+    "claim_b_arxiv": "2310.00034",
+    "claim_a_text": "ARB-LLM improves binary LLM perplexity over PB-LLM via alternating refined scaling updates.",
+    "claim_b_text": "PB-LLM relies on static Hessian-salient masks without iterative alternating refinement.",
+    "expected_label": "CONTRADICTS",
+    "condition_delta": "Alternating refined binarization vs static salient masking.",
+    "notes": "ARB-LLM beats PB-LLM under matched bit budgets."
+  },
+  {
+    "id": "pair-14",
+    "claim_a_arxiv": "2308.15987",
+    "claim_b_arxiv": "2211.10438",
+    "claim_a_text": "FPTQ handles W4A8 quantization where 4-bit weights and 8-bit activations still maintain near-FP16 accuracy.",
+    "claim_b_text": "SmoothQuant enables lossless W8A8 quantization by migrating activation difficulty to weights.",
+    "expected_label": "SUPPORTS",
+    "condition_delta": "Activation outlier smoothing generalizes from W8A8 to W4A8.",
+    "notes": "FPTQ extends SmoothQuant principle."
+  },
+  {
+    "id": "pair-15",
+    "claim_a_arxiv": "2311.01305",
+    "claim_b_arxiv": "2211.10438",
+    "claim_a_text": "AWEQ optimizes activation-weight equalization beyond SmoothQuant heuristics to reduce quantization error.",
+    "claim_b_text": "SmoothQuant uses a fixed global migration hyperparameter alpha=0.5 for most OPT and BLOOM models.",
+    "expected_label": "CONTRADICTS",
+    "condition_delta": "Data-driven joint equalization vs fixed alpha=0.5 heuristic.",
+    "notes": "Fixed alpha fails on non-uniform layers."
+  },
+  {
+    "id": "pair-16",
+    "claim_a_arxiv": "2306.00978",
+    "claim_b_arxiv": "2208.07339",
+    "claim_a_text": "Protecting a tiny 0.1%-1% subset of salient channels determined from activation norms avoids catastrophic accuracy loss.",
+    "claim_b_text": "Outlier dimensions comprising under 0.1% of hidden features dominate quantization failure above 6.7B.",
+    "expected_label": "SUPPORTS",
+    "condition_delta": "Salient channels correspond to emergent activation outliers.",
+    "notes": "Mutual reinforcement across AWQ and LLM.int8()."
+  },
+  {
+    "id": "pair-17",
+    "claim_a_arxiv": "2305.14314",
+    "claim_b_arxiv": "2306.00978",
+    "claim_a_text": "Using LoRA on all linear transformer layers is necessary for QLoRA to match 16-bit finetuning.",
+    "claim_b_text": "Scaling only linear weight channels via AWQ preserves instruction performance without weight updates.",
+    "expected_label": "CONDITIONAL_NUANCE",
+    "condition_delta": "Adapter finetuning coverage vs static inference scaling.",
+    "notes": "Training vs inference sensitivity across all linear projections."
+  },
+  {
+    "id": "pair-18",
+    "claim_a_arxiv": "2601.09555",
+    "claim_b_arxiv": "2404.14047",
+    "claim_a_text": "Microscaling floating-point (MXFP4) preserves dynamic range better than uniform INT4 quantization on outlier-heavy layers.",
+    "claim_b_text": "Uniform INT4 PTQ on LLaMA3 incurs noticeable perplexity drops on edge benchmarks.",
+    "expected_label": "CONTRADICTS",
+    "condition_delta": "MXFP4 shared-exponent format vs uniform INT4 format.",
+    "notes": "Floating-point microscaling outperforms uniform INT4."
+  },
+  {
+    "id": "pair-19",
+    "claim_a_arxiv": "2604.10091",
+    "claim_b_arxiv": "2210.17323",
+    "claim_a_text": "SEPTQ achieves competitive PTQ perplexity without full Cholesky inverse-Hessian computation.",
+    "claim_b_text": "GPTQ accelerates Optimal Brain Quantization by reusing fixed row order Cholesky inverse Hessians.",
+    "expected_label": "CONDITIONAL_NUANCE",
+    "condition_delta": "First-order/lightweight PTQ update vs Hessian Cholesky update.",
+    "notes": "Algorithmic complexity trade-off."
+  },
+  {
+    "id": "pair-20",
+    "claim_a_arxiv": "2210.17323",
+    "claim_b_arxiv": "2306.00978",
+    "claim_a_text": "3-bit GPTQ on A6000 GPUs achieves a 4.53x inference speedup over 8-GPU FP16.",
+    "claim_b_text": "AWQ TinyChat delivers over 3x speedup via kernel fusion and zero-overhead dequantization.",
+    "expected_label": "SUPPORTS",
+    "condition_delta": "Both demonstrate >3x token generation speedup at 3-4 bit weights.",
+    "notes": "Consistent latency acceleration evidence."
+  },
+  {
+    "id": "pair-21",
+    "claim_a_arxiv": "2210.17323",
+    "claim_b_arxiv": "2308.15987",
+    "claim_a_text": "GPTQ 4-bit quantization preserves near-FP16 perplexity while leaving activations unquantized.",
+    "claim_b_text": "W4A8 PTQ without fine-grained activation handling degrades significantly compared to W4A16.",
+    "expected_label": "CONDITIONAL_NUANCE",
+    "condition_delta": "W4A16 weight-only vs W4A8 weight+activation quantization.",
+    "notes": "Activation bit-width changes error profile."
+  },
+  {
+    "id": "pair-22",
+    "claim_a_arxiv": "2208.07339",
+    "claim_b_arxiv": "2404.14047",
+    "claim_a_text": "Naive INT8 vector-wise quantization fails above 6.7B models unless outlier features are separated.",
+    "claim_b_text": "LLaMA3-8B and 70B exhibit sensitivity to quantization noise across both weights and activations.",
+    "expected_label": "SUPPORTS",
+    "condition_delta": "Both confirm outlier sensitivity at >= 6.7B parameter scales.",
+    "notes": "Cross-generation empirical support."
+  },
+  {
+    "id": "pair-23",
+    "claim_a_arxiv": "2310.00034",
+    "claim_b_arxiv": "2410.03129",
+    "claim_a_text": "Binarizing 100% of LLM weights without retaining high-precision salient columns causes severe perplexity explosion.",
+    "claim_b_text": "Even with refined alternating scaling, extreme 1-bit quantization still degrades zero-shot reasoning relative to FP16.",
+    "expected_label": "SUPPORTS",
+    "condition_delta": "Both identify 1-bit capacity floor on zero-shot reasoning.",
+    "notes": "Sub-2-bit empirical boundary."
+  },
+  {
+    "id": "pair-24",
+    "claim_a_arxiv": "2305.14314",
+    "claim_b_arxiv": "2404.14047",
+    "claim_a_text": "NF4 NormalFloat quantization outperforms FP4 and INT4 quantiles for normally distributed pretrained weights.",
+    "claim_b_text": "Integer uniform INT4 quantization remains competitive when paired with groupwise clipping and scaling on LLaMA3.",
+    "expected_label": "CONDITIONAL_NUANCE",
+    "condition_delta": "Information-theoretically optimal NF4 quantile vs clipped groupwise INT4.",
+    "notes": "Data-type quantile vs clipping granularity."
+  },
+  {
+    "id": "pair-25",
+    "claim_a_arxiv": "2211.10438",
+    "claim_b_arxiv": "2311.01305",
+    "claim_a_text": "SmoothQuant achieves 1.56x speedup and 2x memory reduction on OPT-175B with INT8.",
+    "claim_b_text": "Activation-weight equalization preserves hardware efficiency of standard INT8 kernels.",
+    "expected_label": "SUPPORTS",
+    "condition_delta": "Both leverage mathematically equivalent diagonal scaling for INT8 GEMMs.",
+    "notes": "Shared mathematical equivalence theorem."
+  },
+  {
+    "id": "pair-26",
+    "claim_a_arxiv": "2404.14047",
+    "claim_b_arxiv": "2306.00978",
+    "claim_a_text": "Group-wise 4-bit PTQ on LLaMA3 still degrades by ~2% relative to FP16.",
+    "claim_b_text": "AWQ reports virtually lossless 4-bit quantization on LLaMA-1 and LLaMA-2.",
+    "expected_label": "CONTRADICTS",
+    "condition_delta": "LLaMA3 (15T tokens) vs LLaMA-1/2 (1-2T tokens).",
+    "notes": "Overtrained LLaMA3 contradicts lossless LLaMA-1/2 claim."
+  },
+  {
+    "id": "pair-27",
+    "claim_a_arxiv": "2210.17323",
+    "claim_b_arxiv": "2306.00978",
+    "claim_a_text": "Using smaller group size (g32 vs g128) in GPTQ improves perplexity at the cost of extra scale overhead.",
+    "claim_b_text": "AWQ uses group size 128 to balance accuracy and kernel memory bandwidth.",
+    "expected_label": "SUPPORTS",
+    "condition_delta": "Consistent group-size accuracy/bandwidth trade-off.",
+    "notes": "Standard PTQ hyperparameter agreement."
+  },
+  {
+    "id": "pair-28",
+    "claim_a_arxiv": "2208.07339",
+    "claim_b_arxiv": "2305.14314",
+    "claim_a_text": "8-bit mixed-precision LLM.int8() cuts memory usage in half for large inference workloads.",
+    "claim_b_text": "4-bit QLoRA with Double Quantization pushes single-GPU memory down far enough to finetune 65B models on 48GB.",
+    "expected_label": "CONTRADICTS",
+    "condition_delta": "8-bit inference memory vs 4-bit + double quantization finetuning memory.",
+    "notes": "4-bit QLoRA cuts memory footprint well beyond 8-bit LLM.int8()."
+  },
+  {
+    "id": "pair-29",
+    "claim_a_arxiv": "2308.15987",
+    "claim_b_arxiv": "2311.01305",
+    "claim_a_text": "FPTQ applies logarithmic activation equalization together with fine-grained weight quantization.",
+    "claim_b_text": "AWEQ demonstrates that fine-grained joint scaling reduces quantization MSE over uniform smoothing.",
+    "expected_label": "SUPPORTS",
+    "condition_delta": "Both refine per-channel activation/weight scaling.",
+    "notes": "Aligned optimization objective."
+  },
+  {
+    "id": "pair-30",
+    "claim_a_arxiv": "2404.14047",
+    "claim_b_arxiv": "2601.09555",
+    "claim_a_text": "3-bit integer PTQ collapses heavily on LLaMA3-8B downstream tasks.",
+    "claim_b_text": "Microscaling floating-point (MXFP4/MXFP6) maintains higher accuracy than integer PTQ at comparable effective bit-widths.",
+    "expected_label": "CONDITIONAL_NUANCE",
+    "condition_delta": "Uniform INT3/INT4 vs block-exponent MXFP representation.",
+    "notes": "Data format explains robustness gap."
+  }
+]

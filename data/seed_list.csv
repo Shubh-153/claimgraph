@@ -1,0 +1,121 @@
+arxiv_id,title,year,topic_tag
+2210.17323,GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers,2022,gptq
+2305.14314,QLoRA: Efficient Finetuning of Quantized LLMs,2023,qlora
+2208.07339,LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale,2022,accuracy_latency
+2404.14047,An empirical study of LLaMA3 quantization: from LLMs to MLLMs,2024,ptq_llm
+2306.00978,AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration,2023,awq
+2211.10438,SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models,2022,smoothquant
+2310.00034,PB-LLM: Partially Binarized Large Language Models,2023,gptq
+2604.10091,SEPTQ: A Simple and Effective Post-Training Quantization Paradigm for Large Language Models,2026,ptq_llm
+2308.15987,FPTQ: Fine-grained Post-Training Quantization for Large Language Models,2023,weight_quantization
+2410.03129,ARB-LLM: Alternating Refined Binarizations for Large Language Models,2024,quip
+2311.01305,AWEQ: Post-Training Quantization with Activation-Weight Equalization for Large Language Models,2023,weight_quantization
+2601.09555,Benchmarking Post-Training Quantization of Large Language Models under Microscaling Floating Point Formats,2026,ptq_llm
+2411.03934,Interactions Across Blocks in Post-Training Quantization of Large Language Models,2024,weight_quantization
+2605.14929,"A Hardware-Aware, Per-Layer Methodology for Post-Training Quantization of Large Language Models",2026,ptq_llm
+2410.07505,CrossQuant: A Post-Training Quantization Method with Smaller Quantization Kernel for Precise Large Language Model Compression,2024,accuracy_latency
+2508.18609,Task-Stratified Knowledge Scaling Laws for Post-Training Quantized Large Language Models,2025,ptq_llm
+2405.17470,Athena: Efficient Block-Wise Post-Training Quantization for Large Language Models Using Second-Order Matrix Derivative Information,2024,ptq_llm
+2506.11044,Boost Post-Training Quantization via Null Space Optimization for Large Language Models,2025,accuracy_latency
+2509.16989,PTQTP: Post-Training Quantization to Trit-Planes for Large Language Models,2025,bitnet
+2407.11534,LRQ: Optimizing Post-Training Quantization for Large Language Models by Learning Low-Rank Weight-Scaling Matrices,2024,accuracy_latency
+2402.04291,BiLLM: Pushing the Limit of Post-Training Quantization for LLMs,2024,accuracy_latency
+2606.04945,STaR-Quant: State-Time Consistent Post-Training Quantization for Diffusion Large Language Models,2026,accuracy_latency
+2605.11222,ADMM-Q: An Improved Hessian-based Weight Quantizer for Post-Training Quantization of Large Language Models,2026,gptq
+2602.00165,Benford's Law as a Distributional Prior for Post-Training Quantization of Large Language Models,2026,ptq_llm
+2606.06547,FAIR-Calib: Frontier-Aware Instability-Reweighted Calibration for Post-Training Quantization of Diffusion Large Language Models,2026,ptq_llm
+2511.17801,Layer-Wise High-Impact Parameter Ratio Optimization in Post-Training Quantization for Large Language Models,2025,ptq_llm
+2504.05352,Achieving binary weight and activation for LLMs using Post-Training Quantization,2025,weight_quantization
+2410.19103,TesseraQ: Ultra Low-Bit LLM Post-Training Quantization with Block Reconstruction,2024,awq
+2602.07596,Astro: Activation-guided Structured Regularization for Outlier-Robust LLM Post-Training Quantization,2026,gptq
+2502.13179,PTQ1.61: Push the Real Limit of Extremely Low-Bit Post-Training Quantization Methods for Large Language Models,2025,weight_quantization
+2305.17888,LLM-QAT: Data-Free Quantization Aware Training for Large Language Models,2023,kv_cache
+2605.00422,BWLA: Breaking the Barrier of W1AX Post-Training Quantization for LLMs,2026,accuracy_latency
+2609.11716,Why Does Post-Training Quantization Work?,2026,ptq_llm
+2609.31009,G$^2$PTQ: Improving LLM Post-Training Quantization with Generalized Gradient Compensation,2026,gptq
+2611.07217,TileQuant: Tile as the Precision-Allocation Unit for LLM Mixed-Precision Post-Training Quantization,2026,accuracy_latency
+2508.14896,Quantization Meets dLLMs: A Systematic Study of Post-training Quantization for Diffusion LLMs,2025,ptq_llm
+2410.14570,Understanding the Difficulty of Low-Precision Post-Training Quantization for LLMs,2024,ptq_llm
+2405.14917,SliM-LLM: Salience-Driven Mixed-Precision Quantization for Large Language Models,2024,accuracy_latency
+2502.10202,Can Post-Training Quantization Benefit from an Additional QLoRA Integration?,2025,qlora
+2405.00632,When Quantization Affects Confidence of Large Language Models?,2024,gptq
+2405.13358,AdpQ: A Zero-shot Calibration Free Adaptive Post Training Quantization Method for LLMs,2024,awq
+2502.19008,Binary Neural Networks for Large Language Model: A Survey,2025,bitnet
+2512.04746,SignRoundV2: Toward Closing the Performance Gap in Extremely Low-Bit Post-Training Quantization for LLMs,2025,weight_quantization
+2610.05329,Understanding the Weight Averaging Mechanism in LLM Training for Post-Training Quantization,2026,accuracy_latency
+2602.02538,Enhancing Post-Training Quantization via Future Activation Awareness,2026,ptq_llm
+2609.06161,All for 1-Bit: Towards Genuine 1-Bit Post-Training Quantization for LLMs,2026,accuracy_latency
+2508.20893,The Uneven Impact of Post-Training Quantization in Machine Translation,2025,awq
+2411.07762,ASER: Activation Smoothing and Error Reconstruction for Large Language Model Quantization,2024,ptq_llm
+2410.12119,Scaling Laws for Post Training Quantized Large Language Models,2024,weight_quantization
+2109.15082,Towards Efficient Post-training Quantization of Pre-trained Language Models,2021,ptq_llm
+2402.18158,Evaluating Quantized Large Language Models,2024,kv_cache
+2609.24799,When Quantization Preserves Accuracy but Not Evidence: Explanation-Aware Post-Training Quantization for Medical LLMs,2026,ptq_llm
+2303.08302,ZeroQuant-V2: Exploring Post-training Quantization in LLMs from Comprehensive Study to Low Rank Compensation,2023,gptq
+2508.03332,Exploring Layer-wise Information Effectiveness for Post-Training Quantization in Small Language Models,2025,accuracy_latency
+2402.00858,Can Large Language Models Understand Context?,2024,ptq_llm
+2510.06213,Training Dynamics Impact Post-Training Quantization Robustness,2025,ptq_llm
+2502.13178,"Benchmarking Post-Training Quantization in LLMs: Comprehensive Taxonomy, Unified Evaluation, and Comparative Analysis",2025,ptq_llm
+2610.41822,Trainable Vector Quantization for Large Language Models,2026,accuracy_latency
+2402.10517,"Any-Precision LLM: Low-Cost Deployment of Multiple, Different-Sized LLMs",2024,accuracy_latency
+2406.13474,BoA: Attention-aware Post-training Quantization without Backpropagation,2024,weight_quantization
+2310.19624,Exploring Post-Training Quantization of Protein Language Models,2023,accuracy_latency
+2604.13806,Robust Ultra Low-Bit Post-Training Quantization via Stable Diagonal Curvature Estimate,2026,ptq_llm
+2405.15025,OAC: Output-adaptive Calibration for Accurate Post-training Quantization,2024,accuracy_latency
+2409.17092,Accumulator-Aware Post-Training Quantization for Large Language Models,2024,accuracy_latency
+2504.03717,"RaanA: A Fast, Flexible, and Data-Efficient Post-Training Quantization Algorithm",2025,accuracy_latency
+2309.05210,Understanding the Impact of Post-Training Quantization on Large Language Models,2023,quip
+2508.14090,DLLMQuant: Quantizing Diffusion-based Large Language Models,2025,awq
+2610.40345,A Unified Hessian-Guided Framework for Post-Training Quantization,2026,ptq_llm
+2405.17849,I-LLM: Efficient Integer-Only Inference for Fully-Quantized Low-Bit Large Language Models,2024,accuracy_latency
+2309.14592,Efficient Post-training Quantization with FP8 Formats,2023,ptq_llm
+2410.11203,Error Diffusion: Post Training Quantization with Block-Scaled Number Formats for Neural Networks,2024,ptq_llm
+2407.02891,GPTQT: Quantize Large Language Models Twice to Push the Efficiency,2024,gptq
+2407.03051,Improving Conversational Abilities of Quantized Large Language Models via Direct Preference Alignment,2024,ptq_llm
+2505.02380,EntroLLM: Entropy Encoded Weight Compression for Efficient Large Language Model Inference on Edge Devices,2025,accuracy_latency
+2408.08554,ABQ-LLM: Arbitrary-Bit Quantized Inference Acceleration for Large Language Models,2024,smoothquant
+2610.32243,BiLoCo: Binary Low-Rank Corrections for Post-Training Quantization,2026,accuracy_latency
+2510.03267,PT$^2$-LLM: Post-Training Ternarization for Large Language Models,2025,quip
+2312.07950,CBQ: Cross-Block Quantization for Large Language Models,2023,weight_quantization
+2606.13054,TWLA: Achieving Ternary Weights and Low-Bit Activations for LLMs via Post-Training Quantization,2026,bitnet
+2412.03599,CPTQuant - A Novel Mixed Precision Post-Training Quantization Techniques for Large Language Models,2024,ptq_llm
+2505.07004,GuidedQuant: Large Language Model Quantization via Exploiting End Loss Guidance,2025,accuracy_latency
+2308.13137,OmniQuant: Omnidirectionally Calibrated Quantization for Large Language Models,2023,accuracy_latency
+2405.07135,Post Training Quantization of Large Language Models with Microscaling Formats,2024,awq
+2407.12397,Mamba-PTQ: Outlier Channels in Recurrent Large Language Models,2024,accuracy_latency
+2609.34765,Beyond Reconstruction Loss in Post-Training Quantization: Balanced Fitting for Large Vision-Language Models,2026,weight_quantization
+2406.18832,OutlierTune: Efficient Channel-Wise Quantization for Large Language Models,2024,accuracy_latency
+2501.09107,Rethinking Post-Training Quantization: Introducing a Statistical Pre-Calibration Approach,2025,ptq_llm
+2610.32127,MPQ: A Message-Passing View of Post-Training Quantization,2026,gptq
+2605.17997,MARR: Module-Adaptive Residual Reconstruction for Low-Bit Post-Training Quantization,2026,ptq_llm
+2609.34680,QuantForge: Discovering Residual Decompositions for MXFP4 Post-Training Quantization,2026,ptq_llm
+2501.18154,Mixed-Precision Graph Neural Quantization for Low Bit Large Language Models,2025,gptq
+2311.05161,Enhancing Computation Efficiency in Large Language Models through Weight and Activation Quantization,2023,weight_quantization
+2604.04013,RUQuant: Towards Refining Uniform Quantization for Large Language Models,2026,ptq_llm
+2406.08155,QuantMoE-Bench: Examining Post-Training Quantization for Mixture-of-Experts,2024,gptq
+2608.08188,Quantization Degradation in Large Language Models: A Signal-Noise Perspective,2026,weight_quantization
+2411.06084,Optimizing Large Language Models through Quantization: A Comparative Analysis of PTQ and QAT Techniques,2024,accuracy_latency
+2602.04163,BPDQ: Bit-Plane Decomposition Quantization on a Variable Grid for Large Language Models,2026,accuracy_latency
+2609.00049,REAL-Q: E2E LLM Quantization via Dynamic Gradient Descent,2026,ptq_llm
+2601.07878,Sliced-Wasserstein Distribution Alignment Loss Improves the Ultra-Low-Bit Quantization of Large Language Models,2026,accuracy_latency
+2402.08958,Towards Next-Level Post-Training Quantization of Hyper-Scale Transformers,2024,ptq_llm
+2402.04902,L4Q: Parameter Efficient Quantization-Aware Fine-Tuning on Large Language Models,2024,accuracy_latency
+2606.10890,Optimal Post-Training Quantization Scales and Where to Find Them,2026,gptq
+2508.04853,Provable Post-Training Quantization: Theoretical Analysis of OPTQ and Qronos,2025,gptq
+2501.13987,OstQuant: Refining Large Language Model Quantization with Orthogonal and Scaling Transformations for Better Distribution Fitting,2025,ptq_llm
+2412.14363,ResQ: Mixed-Precision Quantization of Large Language Models with Low-Rank Residuals,2024,spinquant
+2310.08041,QLLM: Accurate and Efficient Low-Bitwidth Quantization for Large Language Models,2023,accuracy_latency
+2501.17391,LFTR: Learning-Free Token Reduction for Multimodal Large Language Models,2025,accuracy_latency
+2608.24615,Quantization Effects on Bangla Language Understanding in Large Language Models: A Systematic Evaluation,2026,gptq
+2602.06694,NanoQuant: Efficient Sub-1-Bit Quantization of Large Language Models,2026,weight_quantization
+2608.01078,Attend to Your Own Thoughts: Breaking the Barrier for Post-Training Quantization of Reasoning LLMs through the Lens of 1.58-Bit Quantization,2026,bitnet
+2206.01861,ZeroQuant: Efficient and Affordable Post-Training Quantization for Large-Scale Transformers,2022,accuracy_latency
+2511.17809,Adaptive Layer-Wise Transformations for Post-Training Quantization of Large Language Models,2025,ptq_llm
+2507.11017,First-Order Error Matters: Accurate Compensation for Quantized Large Language Models,2025,gptq
+2407.10032,LeanQuant: Accurate and Scalable Large Language Model Quantization with Loss-error-aware Grid,2024,accuracy_latency
+2601.11663,Activation Sensitivity as a Unifying Principle for Post-Training Quantization,2026,awq
+2611.20384,JointQ: Joint Scale-and-Integer Quantization for Large Language Models,2026,gptq
+2306.00317,FlexRound: Learnable Rounding based on Element-wise Division for Post-Training Quantization,2023,ptq_llm
+2304.09145,Outlier Suppression+: Accurate quantization of large language models by equivalent and optimal shifting and scaling,2023,ptq_llm
+2610.16368,LoopQuant: Accurate and Efficient Post-Training Quantization for Looped Transformers,2026,accuracy_latency
+2604.24008,Coverage-Based Calibration for Post-Training Quantization via Weighted Set Cover over Outlier Channels,2026,awq

@@ -1,0 +1,47 @@
+name: Deploy to EC2
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_OIDC_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push backend and frontend images
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker build -t "$ECR_REGISTRY/claimgraph-backend:$IMAGE_TAG" ./backend
+          docker push "$ECR_REGISTRY/claimgraph-backend:$IMAGE_TAG"
+          docker build -t "$ECR_REGISTRY/claimgraph-frontend:$IMAGE_TAG" ./frontend
+          docker push "$ECR_REGISTRY/claimgraph-frontend:$IMAGE_TAG"
+
+      - name: Trigger deployment on EC2 via SSM Run Command
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          aws ssm send-command \
+            --region "$AWS_REGION" \
+            --instance-ids "${{ secrets.EC2_INSTANCE_ID }}" \
+            --document-name "AWS-RunShellScript" \
+            --parameters "commands=[\"export ECR_REGISTRY=$ECR_REGISTRY\",\"/opt/claimgraph/infra/scripts/fetch_secrets.sh\",\"/opt/claimgraph/infra/scripts/deploy.sh $IMAGE_TAG\"]"

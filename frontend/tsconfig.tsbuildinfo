@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/api/client.ts","./src/components/citationtext.tsx","./src/components/claimcard.tsx","./src/components/graphcanvas.tsx","./src/components/tracedrawer.tsx","./src/pages/explorer.tsx","./src/pages/gapfinder.tsx","./src/pages/ingest.tsx","./src/pages/reviewer.tsx"],"version":"5.6.3"}

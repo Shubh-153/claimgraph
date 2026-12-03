@@ -1,0 +1,242 @@
+[
+  {
+    "id": "q-01",
+    "question": "How does 4-bit GPTQ compare to AWQ on WikiText2 perplexity for LLaMA models?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2210.17323", "2306.00978"],
+    "key_entities": ["GPTQ", "AWQ", "WikiText2"],
+    "sample_grounded_answer": "GPTQ uses inverse-Hessian weight updates on WikiText2 [arXiv:2210.17323, Sec. 5], whereas AWQ scales salient weight channels [arXiv:2306.00978, Sec. 3]."
+  },
+  {
+    "id": "q-02",
+    "question": "Why does SmoothQuant outperform naive W8A8 quantization while GPTQ focuses on weight-only quantization?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2211.10438", "2210.17323"],
+    "key_entities": ["SmoothQuant", "GPTQ", "W8A8"],
+    "sample_grounded_answer": "SmoothQuant migrates activation outliers into weights for W8A8 inference [arXiv:2211.10438, Sec. 3], while GPTQ performs weight-only compression down to 3-4 bits [arXiv:2210.17323, Sec. 5]."
+  },
+  {
+    "id": "q-03",
+    "question": "How do LLM.int8() and SmoothQuant differ in handling emergent activation outliers at large scale?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2208.07339", "2211.10438"],
+    "key_entities": ["LLM.int8()", "SmoothQuant", "activation outliers"],
+    "sample_grounded_answer": "LLM.int8() isolates emergent outlier dimensions in FP16 mixed-precision decomposition [arXiv:2208.07339, Sec. 3], whereas SmoothQuant applies per-channel mathematical smoothing beforehand [arXiv:2211.10438, Sec. 3]."
+  },
+  {
+    "id": "q-04",
+    "question": "What accuracy trade-offs appear between GPTQ on OPT-175B and LLaMA3-8B under 4-bit and 3-bit PTQ?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2210.17323", "2404.14047"],
+    "key_entities": ["GPTQ", "OPT-175B", "LLaMA3"],
+    "sample_grounded_answer": "OPT-175B loses under 0.6 perplexity at 3-bit GPTQ [arXiv:2210.17323, Sec. 5], whereas LLaMA3 shows steeper degradation under sub-4-bit PTQ [arXiv:2404.14047, Sec. 2]."
+  },
+  {
+    "id": "q-05",
+    "question": "How does QLoRA combine NF4 quantization with LoRA finetuning compared to PTQ methods like GPTQ?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2305.14314", "2210.17323"],
+    "key_entities": ["QLoRA", "GPTQ", "NF4"],
+    "sample_grounded_answer": "QLoRA freezes 4-bit NormalFloat weights and tunes LoRA adapters [arXiv:2305.14314, Sec. 3], complementing GPTQ weight-only post-training quantization [arXiv:2210.17323, Sec. 4]."
+  },
+  {
+    "id": "q-06",
+    "question": "How does calibration dataset choice (C4 vs WikiText2) affect AWQ and GPTQ quantization generalization?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2306.00978", "2210.17323"],
+    "key_entities": ["AWQ", "GPTQ", "C4", "WikiText2"],
+    "sample_grounded_answer": "GPTQ calibrates Hessian approximations on 128 C4 segments [arXiv:2210.17323, Sec. 4], while AWQ avoids overfitting to calibration sets [arXiv:2306.00978, Sec. 3]."
+  },
+  {
+    "id": "q-07",
+    "question": "When comparing OPT-175B speedup on A100 GPUs, how do GPTQ latency gains relate to LLM.int8() memory limits?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2210.17323", "2208.07339"],
+    "key_entities": ["GPTQ", "LLM.int8()", "A100"],
+    "sample_grounded_answer": "3-bit GPTQ fits OPT-175B onto one 80GB A100 with 3.24x speedup [arXiv:2210.17323, Sec. 5], improving over 3x80GB GPUs required by LLM.int8() [arXiv:2208.07339, Sec. 4]."
+  },
+  {
+    "id": "q-08",
+    "question": "How does QLoRA Vicuna benchmark parity compare with LLaMA3 quantization degradation?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2305.14314", "2404.14047"],
+    "key_entities": ["QLoRA", "Vicuna", "LLaMA3"],
+    "sample_grounded_answer": "Guanaco-65B via QLoRA reaches 99.3% ChatGPT parity on Vicuna [arXiv:2305.14314, Abstract], while unadapted LLaMA3 4-bit PTQ drops roughly 2% [arXiv:2404.14047, Sec. 2]."
+  },
+  {
+    "id": "q-09",
+    "question": "What partial binarization strategies in PB-LLM improve upon 2-bit GPTQ perplexity?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2310.00034", "2210.17323"],
+    "key_entities": ["PB-LLM", "GPTQ", "binarization"],
+    "sample_grounded_answer": "PB-LLM retains salient weights at higher bits while binarizing the remainder [arXiv:2310.00034, Sec. 3], extending ultra-low-bit GPTQ regimes [arXiv:2210.17323, Sec. 5]."
+  },
+  {
+    "id": "q-10",
+    "question": "How does ARB-LLM alternating refined binarization relate to PB-LLM partial binarization on LLaMA?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2410.03129", "2310.00034"],
+    "key_entities": ["ARB-LLM", "PB-LLM", "binarization"],
+    "sample_grounded_answer": "ARB-LLM alternates parameter updates to reduce binarization error [arXiv:2410.03129, Sec. 3] relative to PB-LLM sparse salient protection [arXiv:2310.00034, Sec. 3]."
+  },
+  {
+    "id": "q-11",
+    "question": "How does FPTQ fine-grained W4A8 quantization compare with SmoothQuant W8A8 on emergent outliers?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2308.15987", "2211.10438"],
+    "key_entities": ["FPTQ", "SmoothQuant", "W4A8"],
+    "sample_grounded_answer": "FPTQ pairs layerwise activation equalization with fine-grained W4A8 [arXiv:2308.15987, Sec. 3] building beyond SmoothQuant W8A8 smoothing [arXiv:2211.10438, Sec. 3]."
+  },
+  {
+    "id": "q-12",
+    "question": "What activation-weight equalization improvements does AWEQ introduce over SmoothQuant?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2311.01305", "2211.10438"],
+    "key_entities": ["AWEQ", "SmoothQuant", "equalization"],
+    "sample_grounded_answer": "AWEQ refines activation-weight scaling factors jointly [arXiv:2311.01305, Sec. 3] compared to SmoothQuant static migration strength [arXiv:2211.10438, Sec. 3]."
+  },
+  {
+    "id": "q-13",
+    "question": "Why does standard RTN fail below 4 bits across GPTQ and LLaMA3 quantization evaluations?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2210.17323", "2404.14047"],
+    "key_entities": ["RTN", "GPTQ", "WikiText2"],
+    "sample_grounded_answer": "3-bit RTN collapses to 7.3e3 perplexity on OPT-175B [arXiv:2210.17323, Table 3] and severely degrades LLaMA3-8B [arXiv:2404.14047, Sec. 2]."
+  },
+  {
+    "id": "q-14",
+    "question": "How do emergent outlier magnitudes above 6.7B parameters shape both LLM.int8() and AWQ?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2208.07339", "2306.00978"],
+    "key_entities": ["LLM.int8()", "AWQ", "6.7B"],
+    "sample_grounded_answer": "LLM.int8() documents systemic feature outliers emerging near 6.7B [arXiv:2208.07339, Sec. 3], while AWQ shows protecting 1% salient activation channels preserves accuracy [arXiv:2306.00978, Sec. 3]."
+  },
+  {
+    "id": "q-15",
+    "question": "Does QLoRA match 16-bit finetuning across both 7B and 65B scales, or what limitations remain?",
+    "expected_hops": 1,
+    "expected_arxiv_ids": ["2305.14314"],
+    "key_entities": ["QLoRA", "16-bit", "limitation"],
+    "sample_grounded_answer": "QLoRA matches 16-bit LoRA on 7B Alpaca [arXiv:2305.14314, Sec. 4], though full 16-bit parity at 33B/65B was not verified due to compute limits [arXiv:2305.14314, Sec. 8]."
+  },
+  {
+    "id": "q-16",
+    "question": "How do GPTQ dead units in OPT-66B contrast with general LLM scaling trends in quantization?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2210.17323", "2208.07339"],
+    "key_entities": ["OPT-66B", "GPTQ", "scaling"],
+    "sample_grounded_answer": "OPT-66B exhibits early dead units making it harder to quantize than larger OPT-175B [arXiv:2210.17323, Sec. 5], differing from monotonic 6.7B outlier onset [arXiv:2208.07339, Sec. 3]."
+  },
+  {
+    "id": "q-17",
+    "question": "How do activation quantization limitations in GPTQ motivate W8A8 and W4A8 methods like SmoothQuant and FPTQ?",
+    "expected_hops": 3,
+    "expected_arxiv_ids": ["2210.17323", "2211.10438", "2308.15987"],
+    "key_entities": ["GPTQ", "SmoothQuant", "FPTQ"],
+    "sample_grounded_answer": "GPTQ leaves activations in FP16 [arXiv:2210.17323, Sec. 6], motivating SmoothQuant W8A8 [arXiv:2211.10438, Sec. 3] and FPTQ W4A8 [arXiv:2308.15987, Sec. 3]."
+  },
+  {
+    "id": "q-18",
+    "question": "How does AWQ memory-bound speedup compare to GPTQ inference speedup on modern NVIDIA GPUs?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2306.00978", "2210.17323"],
+    "key_entities": ["AWQ", "GPTQ", "latency"],
+    "sample_grounded_answer": "GPTQ achieves 3.24x A100 speedup on OPT-175B [arXiv:2210.17323, Table 6], while AWQ TinyChat delivers over 3x end-to-end acceleration [arXiv:2306.00978, Sec. 4]."
+  },
+  {
+    "id": "q-19",
+    "question": "How do MMLU and CommonSenseQA evaluations differ from WikiText2 perplexity across LLaMA3 and QLoRA?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2404.14047", "2305.14314"],
+    "key_entities": ["MMLU", "CommonSenseQA", "LLaMA3", "QLoRA"],
+    "sample_grounded_answer": "QLoRA evaluates 5-shot MMLU and Vicuna Elo [arXiv:2305.14314, Sec. 5], whereas LLaMA3 quantization tracks CommonSenseQA alongside WikiText2 PPL [arXiv:2404.14047, Sec. 2]."
+  },
+  {
+    "id": "q-20",
+    "question": "What microscaling floating-point (MXFP) trade-offs exist relative to INT4 PTQ on LLaMA3?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2601.09555", "2404.14047"],
+    "key_entities": ["MXFP", "INT4", "LLaMA3"],
+    "sample_grounded_answer": "MXFP benchmarks examine block-shared exponents for LLMs [arXiv:2601.09555, Sec. 1] alongside integer PTQ accuracy baselines on LLaMA3 [arXiv:2404.14047, Sec. 2]."
+  },
+  {
+    "id": "q-21",
+    "question": "How does SEPTQ simplify weight PTQ compared to Hessian inversion in GPTQ?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2604.10091", "2210.17323"],
+    "key_entities": ["SEPTQ", "GPTQ", "Hessian"],
+    "sample_grounded_answer": "GPTQ requires exact layerwise Hessian Cholesky updates [arXiv:2210.17323, Sec. 4], whereas SEPTQ pursues simplified PTQ reconstruction [arXiv:2604.10091, Sec. 1]."
+  },
+  {
+    "id": "q-22",
+    "question": "Why does PB-LLM require salient-weight freezing whereas QLoRA uses NF4 quantiles without mixed-bit masks?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2310.00034", "2305.14314"],
+    "key_entities": ["PB-LLM", "QLoRA", "NF4"],
+    "sample_grounded_answer": "PB-LLM keeps 10-30% salient weights at higher bit-widths for extreme 1-bit compression [arXiv:2310.00034, Sec. 3], while 4-bit QLoRA uses uniform NormalFloat4 quantization [arXiv:2305.14314, Sec. 3]."
+  },
+  {
+    "id": "q-23",
+    "question": "How does group-size (g32 vs g128) affect 2-bit GPTQ versus 4-bit AWQ accuracy on WikiText2?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2210.17323", "2306.00978"],
+    "key_entities": ["group-size", "GPTQ", "AWQ", "WikiText2"],
+    "sample_grounded_answer": "OPT-175B 2-bit GPTQ drops from 9.58 (g128) to 8.94 PPL (g32) [arXiv:2210.17323, Sec. 5], while AWQ achieves strong 4-bit WikiText2 fidelity with g128 [arXiv:2306.00978, Sec. 4]."
+  },
+  {
+    "id": "q-24",
+    "question": "Why does LLM.int8() incur latency overhead on small batches while SmoothQuant maintains hardware-friendly INT8 GEMMs?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2208.07339", "2211.10438"],
+    "key_entities": ["LLM.int8()", "SmoothQuant", "INT8 GEMM"],
+    "sample_grounded_answer": "LLM.int8() decomposition splits FP16 and INT8 matmuls adding kernel latency [arXiv:2208.07339, Sec. 4], which SmoothQuant avoids with unified INT8 kernels [arXiv:2211.10438, Sec. 4]."
+  },
+  {
+    "id": "q-25",
+    "question": "What role do quantized KV-caches or paged optimizers play in QLoRA memory savings versus GPTQ inference memory?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2305.14314", "2210.17323"],
+    "key_entities": ["QLoRA", "paged optimizers", "GPTQ"],
+    "sample_grounded_answer": "QLoRA paged optimizers prevent gradient checkpoint OOM spikes during 65B training [arXiv:2305.14314, Sec. 3], while GPTQ needs ~63GB plus 9GB KV-cache on A100-80GB inference [arXiv:2210.17323, Sec. 5]."
+  },
+  {
+    "id": "q-26",
+    "question": "How does BLOOM-176B behave under 3-bit and 4-bit GPTQ compared with LLaMA3-70B under 4-bit PTQ?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2210.17323", "2404.14047"],
+    "key_entities": ["BLOOM-176B", "GPTQ", "LLaMA3-70B"],
+    "sample_grounded_answer": "BLOOM-176B 4-bit GPTQ gains only 0.10 WikiText2 PPL over FP16 [arXiv:2210.17323, Table 4], whereas LLaMA3-70B retains higher sensitivity in 4-bit PTQ benchmarks [arXiv:2404.14047, Sec. 2]."
+  },
+  {
+    "id": "q-27",
+    "question": "How do ARB-LLM refined scaling parameters reduce error compared to naive binary quantization on WikiText2?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2410.03129", "2310.00034"],
+    "key_entities": ["ARB-LLM", "PB-LLM", "WikiText2"],
+    "sample_grounded_answer": "ARB-LLM alternates row and column updates to tighten binary reconstruction [arXiv:2410.03129, Sec. 3], advancing binary PTQ beyond PB-LLM [arXiv:2310.00034, Sec. 3]."
+  },
+  {
+    "id": "q-28",
+    "question": "How do GPTQ C4 perplexity and PTB perplexity correlate with AWQ zero-shot downstream benchmarks?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2210.17323", "2306.00978"],
+    "key_entities": ["C4", "PTB", "GPTQ", "AWQ"],
+    "sample_grounded_answer": "GPTQ holds within 0.25 PPL across WikiText2, PTB, and C4 at 4 bits [arXiv:2210.17323, Sec. 5], while AWQ maintains instruction-following and multimodal fidelity [arXiv:2306.00978, Sec. 4]."
+  },
+  {
+    "id": "q-29",
+    "question": "What makes LLaMA3 harder to quantize at 3-bit and 4-bit than earlier LLaMA/OPT architectures?",
+    "expected_hops": 2,
+    "expected_arxiv_ids": ["2404.14047", "2210.17323"],
+    "key_entities": ["LLaMA3", "OPT-175B", "3-bit"],
+    "sample_grounded_answer": "LLaMA3 pretraining over 15T tokens yields denser weight information and larger PTQ drops [arXiv:2404.14047, Sec. 2] relative to OPT-175B [arXiv:2210.17323, Table 3]."
+  },
+  {
+    "id": "q-30",
+    "question": "Across SmoothQuant, LLM.int8(), and FPTQ, what progression exists for practical low-bit activation quantization?",
+    "expected_hops": 3,
+    "expected_arxiv_ids": ["2208.07339", "2211.10438", "2308.15987"],
+    "key_entities": ["LLM.int8()", "SmoothQuant", "FPTQ"],
+    "sample_grounded_answer": "LLM.int8() introduced FP16 outlier decomposition [arXiv:2208.07339, Sec. 3], SmoothQuant enabled unified W8A8 INT8 scaling [arXiv:2211.10438, Sec. 3], and FPTQ pushed W4A8 [arXiv:2308.15987, Sec. 3]."
+  }
+]
