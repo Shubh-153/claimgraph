@@ -171,19 +171,19 @@ export function GraphCanvas({
 
     if (showPapers) {
       const paperEntries = Array.from(paperMap.entries()).slice(0, 12);
-      placeSatellites(paperEntries, "paper", "Paper", -Math.PI * 0.92, Math.PI * 0.7, 365, 215, 16);
+      placeSatellites(paperEntries, "paper", "Paper", -Math.PI * 0.9, Math.PI * 0.64, 375, 220, 16);
     }
     if (showMethods) {
       const methodEntries = Array.from(methodMap.entries())
         .sort((a, b) => b[1].length - a[1].length)
         .slice(0, 10);
-      placeSatellites(methodEntries, "method", "Method", -Math.PI * 0.15, Math.PI * 0.72, 375, 215, 14);
+      placeSatellites(methodEntries, "method", "Method", -Math.PI * 0.14, Math.PI * 0.56, 385, 220, 14);
     }
     if (showDatasets) {
       const datasetEntries = Array.from(datasetMap.entries())
         .sort((a, b) => b[1].length - a[1].length)
         .slice(0, 10);
-      placeSatellites(datasetEntries, "dataset", "Dataset", Math.PI * 0.62, Math.PI * 0.42, 345, 225, 14);
+      placeSatellites(datasetEntries, "dataset", "Dataset", Math.PI * 0.56, Math.PI * 0.4, 360, 220, 14);
     }
 
     // Real claim-to-claim edges
@@ -573,15 +573,22 @@ export function GraphCanvas({
                     >
                       {vn.kind[0]}
                     </text>
-                    <text
-                      y={vn.radius + 12}
-                      textAnchor="middle"
-                      fontSize={vn.kind === "Claim" ? 9.5 : 10}
-                      fontWeight={vn.kind === "Claim" ? 500 : 600}
-                      fill="var(--cg-ink)"
-                    >
-                      {vn.label}
-                    </text>
+                    {(vn.kind !== "Claim" ||
+                      counts.claims <= 24 ||
+                      isHovered ||
+                      isSelected ||
+                      isArxivMatch ||
+                      zoom >= 1.3) && (
+                      <text
+                        y={vn.radius + 12}
+                        textAnchor="middle"
+                        fontSize={vn.kind === "Claim" ? 9.5 : 10}
+                        fontWeight={vn.kind === "Claim" ? 500 : 600}
+                        fill="var(--cg-ink)"
+                      >
+                        {vn.label}
+                      </text>
+                    )}
                   </g>
                 );
               })}
